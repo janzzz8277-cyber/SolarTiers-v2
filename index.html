@@ -506,7 +506,8 @@ async function admin(){
 }
 
 function openEditor(p){
-  const m=document.createElement('div');m.className='modal';
+  const m=document.createElement('div');
+  m.className='modal';
   const cur=p||{username:'',avatar:'',status:'Active',rk:{}};
   m.innerHTML=`<div class="mbox">
     <h3 class="px" style="margin-top:0">${p?'Edit player':'Add player'}</h3>
@@ -522,7 +523,7 @@ function openEditor(p){
       <div class="plabel">Gamemode tiers</div>
       <div class="tg">
         ${D.categories.map(c=>{
-          const val=cur.rk?.[c]||'';
+          const val=(cur.rk&&cur.rk[c])||'';
           const col=COL[val]||'var(--ln)';
           return `<div class="tr" style="--c:${col}">
             <span>${gmIcon(c)}<b>${esc(c)}</b></span>
@@ -536,48 +537,72 @@ function openEditor(p){
       <div class="err" id="edErr"></div>
       <div style="display:flex;gap:10px;justify-content:flex-end">
         <button class="btn" type="button" id="edCancel">Cancel</button>
-        <button class="btn pri" type="submit">Save</button>
+        <button class="btn pri" id="edSave" type="submit">Save</button>
       </div>
     </form>
   </div>`;
+
   const close=mountModal(m);
-  $('#edCancel').onclick=close;
-  m.onclick=e=>e.target===m&&close();
+  const q=sel=>m.querySelector(sel);
+
+  q('#edCancel').onclick=close;
+  m.onclick=e=>{if(e.target===m)close();};
 
   const updatePv=()=>{
-    const u=$('#edUser').value.trim()||'Steve';
-    const a=$('#edAv').value.trim();
-    const img=$('#pvImg');
+    const u=q('#edUser').value.trim()||'Steve';
+    const a=q('#edAv').value.trim();
+    const img=q('#pvImg');
     img.dataset.n=0;
     img.dataset.u=u;
     img.src=a||'https://mc-heads.net/body/'+encodeURIComponent(u)+'/110';
   };
-  $('#edUser').oninput=updatePv;
-  $('#edAv').oninput=updatePv;
+  q('#edUser').oninput=updatePv;
+  q('#edAv').oninput=updatePv;
 
   m.querySelectorAll('select[data-cat]').forEach(sel=>{
     sel.onchange=()=>{
       const col=COL[sel.value]||'var(--ln)';
       sel.style.setProperty('--c',col);
-      sel.closest('.tr').style.setProperty('--c',col);
+      const tr=sel.closest('.tr');
+      if(tr)tr.style.setProperty('--c',col);
     };
   });
 
-  $('#edForm').onsubmit=async e=>{
+  q('#edForm').onsubmit=async e=>{
     e.preventDefault();
-    $('#edErr').textContent='';
+    const errBox=q('#edErr');
+    const btn=q('#edSave');
+    errBox.textContent='';
+    btn.disabled=true;
+    btn.textContent='Saving...';
+
     const rankings={};
-    m.querySelectorAll('select[data-cat]').forEach(sel=>{rankings[sel.dataset.cat]=sel.value});
+    m.querySelectorAll('select[data-cat]').forEach(sel=>{
+      rankings[sel.dataset.cat]=sel.value;
+    });
+
+    const payload={
+      username:q('#edUser').value.trim(),
+      avatar:q('#edAv').value.trim(),
+      status:q('#edSt').value,
+      rankings
+    };
+
     try{
-      const payload={username:$('#edUser').value.trim(),avatar:$('#edAv').value.trim(),status:$('#edSt').value,rankings};
       if(p)await api('/api/admin/player/'+p.id,'PUT',payload);
       else await api('/api/admin/player','POST',payload);
       close();
       await load();
-      admin();
+      await admin();
       toast('Saved');
     }catch(err){
-      $('#edErr').textContent=err.message;
+      console.error('Save error:',err);
+      errBox.textContent=err.message||'Failed to save';
+    }finally{
+      if(q('#edSave')){
+        btn.disabled=false;
+        btn.textContent='Save';
+      }
     }
   };
 }
