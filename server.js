@@ -1,4 +1,3 @@
-
 // SolarTiers backend
 // Requires Node.js 22.5+
 // Run: node server.js
@@ -84,14 +83,13 @@ const CATEGORY_NAMES = [
   'Overall'
 ];
 
-// Create categories automatically
 for (const category of CATEGORY_NAMES) {
   db.prepare(
     'INSERT OR IGNORE INTO categories(name) VALUES(?)'
   ).run(category);
 }
 
-// Demo players are created only when the database is empty
+// Demo players are created only when the database is empty and SEED !== '0'
 if (!db.prepare('SELECT 1 FROM players').get() && process.env.SEED !== '0') {
   const categories = db.prepare(
     'SELECT id,name FROM categories'
@@ -134,7 +132,6 @@ if (!db.prepare('SELECT 1 FROM players').get() && process.env.SEED !== '0') {
 const hash = (password, salt) =>
   crypto.scryptSync(password, salt, 64).toString('hex');
 
-// Create first admin if none exists
 if (!db.prepare('SELECT 1 FROM admins').get()) {
   const username = process.env.ADMIN_USER || 'admin';
   const password =
@@ -264,6 +261,29 @@ function savePlayer(id, body, admin) {
   return id;
 }
 
+function getAllPlayersWithRanks() {
+  const players = db.prepare(
+    'SELECT * FROM players'
+  ).all().map(player => ({ ...player, rk: {} }));
+
+  const byId = new Map(players.map(player => [player.id, player]));
+
+  const rankings = db.prepare(`
+    SELECT r.player_id AS playerId,
+           c.name AS category,
+           r.tier AS tier
+    FROM rankings r
+    JOIN categories c ON c.id=r.category_id
+  `).all();
+
+  for (const ranking of rankings) {
+    const player = byId.get(ranking.playerId);
+    if (player) player.rk[ranking.category] = ranking.tier;
+  }
+
+  return players;
+}
+
 const send = (response, status, data) => {
   response.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8'
@@ -276,7 +296,7 @@ const readBody = request => new Promise(resolve => {
 
   request.on('data', chunk => {
     data += chunk;
-    if (data.length > 100000) request.destroy();
+    if (data.length > 500000) request.destroy();
   });
 
   request.on('end', () => {
@@ -315,7 +335,6 @@ http.createServer(async (request, response) => {
     const url = new URL(request.url, 'http://localhost');
     const pathname = url.pathname;
 
-    // Serve PNG game mode icons from /images/
     if (pathname.startsWith('/images/')) {
       let filename;
 
@@ -353,7 +372,6 @@ http.createServer(async (request, response) => {
       );
     }
 
-    // Serve website
     if (!pathname.startsWith('/api/')) {
       response.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8'
@@ -368,31 +386,11 @@ http.createServer(async (request, response) => {
     const admin =
       session && session.exp > Date.now() ? session.u : null;
 
-    // Public website data
     if (pathname === '/api/data') {
-      const players = db.prepare(
-        'SELECT * FROM players'
-      ).all().map(player => ({ ...player, rk: {} }));
-
-      const byId = new Map(players.map(player => [player.id, player]));
-
-      const rankings = db.prepare(`
-        SELECT r.player_id AS playerId,
-               c.name AS category,
-               r.tier AS tier
-        FROM rankings r
-        JOIN categories c ON c.id=r.category_id
-      `).all();
-
-      for (const ranking of rankings) {
-        const player = byId.get(ranking.playerId);
-        if (player) player.rk[ranking.category] = ranking.tier;
-      }
-
       return send(response, 200, {
         tiers: TIERS,
         admin,
-        players,
+        players: getAllPlayersWithRanks(),
         categories: db.prepare(
           'SELECT name FROM categories ORDER BY id'
         ).all().map(category => category.name),
@@ -406,7 +404,6 @@ http.createServer(async (request, response) => {
       });
     }
 
-    // Player history
     let match;
 
     if ((match = pathname.match(/^\/api\/player\/(\d+)$/))) {
@@ -420,7 +417,6 @@ http.createServer(async (request, response) => {
       });
     }
 
-    // Admin login
     if (pathname === '/api/login' && request.method === 'POST') {
       const ip = request.socket.remoteAddress;
       const failed = fails.get(ip) || { n: 0, t: Date.now() };
@@ -474,7 +470,6 @@ http.createServer(async (request, response) => {
       return send(response, 200, { ok: 1 });
     }
 
-    // Logout
     if (pathname === '/api/logout') {
       sessions.delete(sessionId);
       response.setHeader(
@@ -495,7 +490,13 @@ http.createServer(async (request, response) => {
       });
     }
 
-    // Admin logs
+    if (pathname === '/api/admin/export' && request.method === 'GET') {
+      return send(response, 200, {
+        exported_at: Date.now(),
+        players: getAllPlayersWithRanks()
+      });
+    }
+
     if (pathname === '/api/admin/logs') {
       return send(response, 200, {
         logs: db.prepare(`
@@ -510,7 +511,26 @@ http.createServer(async (request, response) => {
       return send(response, 400, { error: 'Bad request' });
     }
 
-    // Add player
+    if (pathname === '/api/admin/import' && request.method === 'POST') {
+      const body = await readBody(request);
+      const list = Array.isArray(body.players) ? body.players : [];
+      let imported = 0;
+
+      for (const p of list) {
+        if (!p || !p.username) continue;
+        savePlayer(null, {
+          username: p.username,
+          avatar: p.avatar || '',
+          status: p.status || 'Active',
+          rankings: p.rk || p.rankings || {}
+        }, admin);
+        imported++;
+      }
+
+      log(admin, 'IMPORT_PLAYERS', `${imported} players`);
+      return send(response, 200, { ok: 1, imported });
+    }
+
     if (
       pathname === '/api/admin/player' &&
       request.method === 'POST'
@@ -520,7 +540,6 @@ http.createServer(async (request, response) => {
       });
     }
 
-    // Edit or delete player
     if ((match = pathname.match(/^\/api\/admin\/player\/(\d+)$/))) {
       const id = Number(match[1]);
 
