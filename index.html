@@ -48,6 +48,11 @@ input:hover,select:hover{border-color:#3e3e60}
 input:focus,select:focus,.btn:focus-visible,.tab:focus-visible{outline:2px solid var(--ac2);outline-offset:1px;box-shadow:0 0 0 3px #3ab4ff22}
 .bar select{width:140px}
 
+.sw{position:relative;width:260px;display:inline-flex;align-items:center}
+.sw .sw-ic{position:absolute;left:11px;width:16px;height:16px;color:var(--mu);pointer-events:none;transition:color .22s var(--ease)}
+.sw input{padding-left:35px}
+.sw:focus-within .sw-ic{color:var(--ac2)}
+
 .row{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--s1);border:1px solid var(--ln);border-left:3px solid var(--c,var(--ln));border-radius:8px;margin-bottom:6px;transition:transform .26s var(--ease),border-color .26s var(--ease),background-color .26s var(--ease),box-shadow .26s var(--ease)}
 .row:hover{transform:translateX(4px);border-color:var(--c,var(--ac));background:var(--s2);box-shadow:0 6px 20px #00000044}
 .row.big{gap:16px;padding:6px 18px 0;min-height:106px;border-left-width:1px;margin-bottom:8px;border-radius:12px;cursor:pointer;overflow:hidden;animation:rowIn .34s var(--ease) both;animation-delay:calc(min(var(--i,0),12) * 28ms)}
@@ -147,7 +152,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
 .f{display:grid;gap:4px;margin-bottom:10px}.err{color:#ff7a96;min-height:20px}
 .pw-wrap{position:relative}.pw-wrap input{padding-right:48px!important}.pw-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:34px;height:32px;padding:0;border:0;background:transparent;color:var(--mu);cursor:pointer;border-radius:5px;transition:color .2s var(--ease),background-color .2s var(--ease)}.pw-toggle:hover{color:var(--tx);background:#ffffff10}.pw-toggle svg{width:19px;height:19px;display:block;margin:auto}
 .tab .ti{width:38px;height:38px;display:grid;place-items:center;border:0;border-radius:10px;background:transparent;filter:drop-shadow(0 2px 6px #8b5cff28);overflow:hidden;transition:transform .26s var(--ease),background .26s var(--ease)}.tab:hover .ti{transform:scale(1.07)}.gm-icon{width:25px;height:25px;object-fit:contain;image-rendering:auto;display:block}.ic .gm-icon{width:27px;height:27px}.tr .gm-icon{width:22px;height:22px;flex:none}.tr span{display:flex;align-items:center;gap:8px}.tab.on .ti{background:#8b5cff26}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.top h1{margin:0;font-size:24px;flex:1}.top h1 i{font-style:normal;color:var(--ac);text-shadow:0 0 18px var(--ac)}.top input{width:260px}.top select{width:130px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}.top h1{margin:0;font-size:24px;flex:1}.top h1 i{font-style:normal;color:var(--ac);text-shadow:0 0 18px var(--ac)}.top .sw{width:260px}.top select{width:130px}
 .panel{background:var(--s1);border:1px solid var(--ln);border-radius:14px;overflow:visible;margin-bottom:20px;box-shadow:0 12px 32px #00000033}
 
 .ph{display:flex;align-items:center;justify-content:center;gap:8px;letter-spacing:1.4px;font:700 13px/1 Inter,sans-serif;text-transform:uppercase;color:var(--mu);padding:16px 12px 8px;transition:color .25s var(--ease),opacity .2s var(--ease)}
@@ -178,7 +183,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;p
   header{margin:10px 12px 0;border-radius:24px;padding:10px 14px;gap:10px}
   .logo{font-size:16px}
   .top h1{font-size:20px;flex:1 1 100%}
-  .top input{flex:1 1 180px;width:auto}
+  .top .sw{flex:1 1 180px;width:auto}
   .top select{width:120px}
   .row.big{flex-wrap:wrap;gap:12px;padding:8px 12px 0}
   .rk{width:30px;font-size:24px;padding-bottom:6px}
@@ -258,6 +263,7 @@ async function load(){
 
 const IC={Overall:'overall.png',Sword:'sword.png',Axe:'axe.png',UHC:'uhc.png',Pot:'pot.png',NethOP:'nethop.png',SMP:'smp.png',Mace:'mace.png',Vanilla:'vanilla.png'};
 const gmIcon=c=>`<img class="gm-icon" src="images/${IC[c]||'overall.png'}" alt="" onerror="this.style.display='none'">`;
+const searchIcon=`<svg class="sw-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>`;
 const refreshIcon=`<svg class="ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-15.55-6.36L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.55 6.36L21 16"/><path d="M21 21v-5h-5"/></svg>`;
 const eyeOpenIcon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>`;
 const eyeClosedIcon=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>`;
@@ -370,7 +376,7 @@ function list(){
 function home(animate=true){
   const recent=[...D.players].sort((a,b)=>b.created_at-a.created_at).slice(0,6);
   const updates=D.updates.filter(u=>ALLOWED.includes(u.category));
-  app.innerHTML=`<div class="top"><h1 class="px">SOLAR<i>TIERS</i></h1><input id="q" placeholder="Search players…" value="${esc(V.q)}" aria-label="Search player"><select id="t" aria-label="Tier filter"><option value="">All tiers</option>${D.tiers.map(t=>`<option ${t===V.tier?'selected':''}>${t}</option>`).join('')}</select><button class="btn" id="rf" type="button">${refreshIcon}<span>Refresh</span></button></div>
+  app.innerHTML=`<div class="top"><h1 class="px">SOLAR<i>TIERS</i></h1><div class="sw">${searchIcon}<input id="q" placeholder="Search players…" value="${esc(V.q)}" aria-label="Search player"></div><select id="t" aria-label="Tier filter"><option value="">All tiers</option>${D.tiers.map(t=>`<option ${t===V.tier?'selected':''}>${t}</option>`).join('')}</select><button class="btn" id="rf" type="button">${refreshIcon}<span>Refresh</span></button></div>
   <div class="panel"><div class="tabs">${['Overall',...D.categories].map(c=>`<button class="tab ${c===V.cat?'on':''}" data-c="${esc(c)}" type="button"><span class="ti">${gmIcon(c)}</span>${esc(c)}</button>`).join('')}</div>
   <div class="ph">${panelHeaderHtml(V.cat)}</div><div id="list"></div></div>
   <div class="two"><div class="card"><h3>Latest updates</h3>${updates.map(u=>`<div class="up"><a href="#/p/${u.player_id}"><b>${esc(u.username)}</b></a> ${esc(u.category)}: ${u.old_tier?bd(u.old_tier):'new'} → ${u.new_tier?bd(u.new_tier):'removed'}<div class="sub">${dt(u.ts)}</div></div>`).join('')||'<div class="sub">No updates yet.</div>'}</div>
@@ -459,7 +465,7 @@ async function admin(){
     <button class="btn" id="out" type="button">Log out</button>
   </div>
   <div class="card">
-    <div class="bar"><input id="aq" placeholder="Search players in admin…" value="${esc(AQ)}"></div>
+    <div class="bar"><div class="sw" style="width:100%">${searchIcon}<input id="aq" placeholder="Search players in admin…" value="${esc(AQ)}"></div></div>
     <div class="tw"><table>
       <tr><th>Player</th><th>Status</th><th>Points</th><th>Actions</th></tr>
       ${filtered.map(p=>`<tr>
